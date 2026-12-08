@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unit 4 – Szókártyák</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #f3f5f9;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+    }
+    .subtitle {
+      margin: 0;
+      color: #64748b;
+      font-size: 0.95rem;
+    }
+    .controls {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .mode-group, .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    button.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: #475569;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    .scene {
+      width: 100%;
+      height: 300px;
+      perspective: 1000px;
+      margin-bottom: 18px;
+    }
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.09);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 28px;
+      border: 2px solid transparent;
+    }
+    .face.back {
+      transform: rotateY(180deg);
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .badge {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .known-tag {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: none;
+    }
+    .card.is-known .known-tag {
+      display: inline-block;
+    }
+    .word {
+      font-size: 1.9rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+    .speak-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .speak-btn:hover {
+      background: #bae6fd;
+      border-color: #7dd3fc;
+    }
+    .speak-btn.speaking {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    .hint {
+      font-size: 0.88rem;
+      color: #64748b;
+    }
+    .nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .know-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-know {
+      background: #16a34a;
+      color: #fff;
+      border-color: #16a34a;
+    }
+    .btn-know:hover {
+      background: #15803d;
+    }
+    .btn-reset {
+      background: #f8fafc;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Unit 4 – Szókártyák</h1>
+      <p class="subtitle">Kattints a kártyára a fordításhoz • 🔊 Kiejtés meghallgatása</p>
+    </header>
+
+    <div class="controls">
+      <div class="mode-group">
+        <button id="modeEnHu" class="active" onclick="setMode('en-hu')">Angol → Magyar</button>
+        <button id="modeHuEn" onclick="setMode('hu-en')">Magyar → Angol</button>
+      </div>
+      <div class="filter-group">
+        <button id="catAll" class="active" onclick="setCategory('all')">Összes</button>
+        <button id="catWork" onclick="setCategory('work')">Munka / Szavak</button>
+        <button id="catJobs" onclick="setCategory('jobs')">Foglalkozások</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <span id="progressText">Kártya: 1 / 1</span>
+      <span id="knownText">Megtanult: 0</span>
+    </div>
+
+    <div class="scene">
+      <div id="card" class="card" onclick="flipCard()">
+        <div class="face front">
+          <span id="frontBadge" class="badge">Angol</span>
+          <span class="known-tag">✓ Tudom</span>
+          <div id="frontWord" class="word">Betöltés...</div>
+          <button id="frontSpeak" class="speak-btn" onclick="speakEnglish(event)">🔊 Kiejtés</button>
+          <div class="hint">Kattints a kártyára a megfordításhoz</div>
+        </div>
+        <div class="face back">
+          <span id="backBadge" class="badge">Magyar</span>
+          <span class="known-tag">✓ Tudom</span>
+          <div id="backWord" class="word">...</div>
+          <button id="backSpeak" class="speak-btn" onclick="speakEnglish(event)">🔊 Kiejtés</button>
+          <div class="hint">Kattints újra az elejéhez</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button onclick="prevCard()">← Előző</button>
+      <button onclick="shuffleDeck()">🔀 Keverés</button>
+      <button onclick="nextCard()">Következő →</button>
+    </div>
+
+    <div class="know-row">
+      <button class="btn-know" onclick="markKnown()">✓ Ezt már tudom</button>
+      <button class="btn-reset" onclick="resetProgress()">↺ Haladás törlése</button>
+    </div>
+  </div>
+
+  <script>
+    const vocab = [
+      // Munka és kapcsolódó szavak
+      { cat: "work", en: "highly-paid job / well-paid job", hu: "jól fizetett munka" },
+      { cat: "work", en: "full-time job", hu: "teljes munkaidős munka" },
+      { cat: "work", en: "physical", hu: "fizikai" },
+      { cat: "work", en: "skilled", hu: "szakképzett" },
+      { cat: "work", en: "apply for", hu: "jelentkezni" },
+      { cat: "work", en: "employed", hu: "alkalmazott" },
+      { cat: "work", en: "unemployed", hu: "munkanélküli" },
+      { cat: "work", en: "unemployment", hu: "munkanélküliség" },
+      { cat: "work", en: "working hours", hu: "munkaidő" },
+      { cat: "work", en: "fire", hu: "kirúgni valakit" },
+      { cat: "work", en: "workaholic", hu: "munkamániás" },
+      { cat: "work", en: "wages, salary", hu: "fizetés" },
+      { cat: "work", en: "curriculum vitae (CV)", hu: "önéletrajz" },
+      { cat: "work", en: "low-paid job / badly-paid job", hu: "rosszul fizetett munka" },
+      { cat: "work", en: "part-time job", hu: "részmunkaidő" },
+      { cat: "work", en: "mental", hu: "szellemi" },
+      { cat: "work", en: "unskilled", hu: "szakképzetlen" },
+      { cat: "work", en: "employ", hu: "alkalmaz" },
+      { cat: "work", en: "employer", hu: "munkaadó" },
+      { cat: "work", en: "day/night shift", hu: "nappali/éjjeli műszak" },
+      { cat: "work", en: "get a promotion / get promoted", hu: "előléptetésben részesül" },
+      { cat: "work", en: "self-employed", hu: "vállalkozó" },
+      { cat: "work", en: "overtime", hu: "túlóra" },
+      { cat: "work", en: "day off", hu: "szabadnap" },
+      { cat: "work", en: "qualification", hu: "végzettség" },
+
+      // Foglalkozások
+      { cat: "jobs", en: "Accountant", hu: "könyvelő" },
+      { cat: "jobs", en: "Architect", hu: "építész" },
+      { cat: "jobs", en: "Actor / Actress", hu: "színész / színésznő" },
+      { cat: "jobs", en: "Artist", hu: "művész" },
+      { cat: "jobs", en: "Baker", hu: "pék" },
+      { cat: "jobs", en: "Builder", hu: "építőmunkás" },
+      { cat: "jobs", en: "Barber", hu: "borbély" },
+      { cat: "jobs", en: "Bus driver", hu: "buszsofőr" },
+      { cat: "jobs", en: "Biologist", hu: "biológus" },
+      { cat: "jobs", en: "Chef", hu: "séf" },
+      { cat: "jobs", en: "Cleaner", hu: "takarító" },
+      { cat: "jobs", en: "Chemist", hu: "vegyész / gyógyszerész" },
+      { cat: "jobs", en: "Dentist", hu: "fogorvos" },
+      { cat: "jobs", en: "Doctor", hu: "orvos" },
+      { cat: "jobs", en: "Driver", hu: "sofőr" },
+      { cat: "jobs", en: "Director", hu: "igazgató / rendező" },
+      { cat: "jobs", en: "Engineer", hu: "mérnök" },
+      { cat: "jobs", en: "Electrician", hu: "villanyszerelő" },
+      { cat: "jobs", en: "Editor", hu: "szerkesztő" },
+      { cat: "jobs", en: "Estate agent", hu: "ingatlanügynök" },
+      { cat: "jobs", en: "Firefighter", hu: "tűzoltó" },
+      { cat: "jobs", en: "Farmer", hu: "gazdálkodó / farmer" },
+      { cat: "jobs", en: "Factory worker", hu: "gyári munkás" },
+      { cat: "jobs", en: "Fisherman", hu: "halász" },
+      { cat: "jobs", en: "Gardener", hu: "kertész" },
+      { cat: "jobs", en: "Hairdresser", hu: "fodrász" },
+      { cat: "jobs", en: "Historian", hu: "történész" },
+      { cat: "jobs", en: "Instructor", hu: "oktató" },
+      { cat: "jobs", en: "Journalist", hu: "újságíró" },
+      { cat: "jobs", en: "Judge", hu: "bíró" },
+      { cat: "jobs", en: "Kindergarten teacher", hu: "óvodapedagógus" },
+      { cat: "jobs", en: "Lawyer", hu: "ügyvéd" },
+      { cat: "jobs", en: "Librarian", hu: "könyvtáros" },
+      { cat: "jobs", en: "Mechanic", hu: "autószerelő" },
+      { cat: "jobs", en: "Manager", hu: "menedzser / vezető" },
+      { cat: "jobs", en: "Musician", hu: "zenész" },
+      { cat: "jobs", en: "Nurse", hu: "ápoló" },
+      { cat: "jobs", en: "Optician", hu: "optikus, látszerész" },
+      { cat: "jobs", en: "Office worker", hu: "irodai dolgozó" },
+      { cat: "jobs", en: "Pilot", hu: "pilóta" },
+      { cat: "jobs", en: "Police officer", hu: "rendőr" },
+      { cat: "jobs", en: "Photographer", hu: "fotós" },
+      { cat: "jobs", en: "Psychologist", hu: "pszichológus" },
+      { cat: "jobs", en: "Politician", hu: "politikus" },
+      { cat: "jobs", en: "Postman / Postwoman", hu: "postás" },
+      { cat: "jobs", en: "Painter", hu: "festő" },
+      { cat: "jobs", en: "Receptionist", hu: "recepciós" },
+      { cat: "jobs", en: "Reporter", hu: "riporter" },
+      { cat: "jobs", en: "Shop assistant", hu: "bolti eladó" },
+      { cat: "jobs", en: "Scientist", hu: "tudós" },
+      { cat: "jobs", en: "Soldier", hu: "katona" },
+      { cat: "jobs", en: "Salesperson", hu: "értékesítő" },
+      { cat: "jobs", en: "Secretary", hu: "titkárnő / titkár" },
+      { cat: "jobs", en: "Singer", hu: "énekes" },
+      { cat: "jobs", en: "Tour guide", hu: "idegenvezető" },
+      { cat: "jobs", en: "Teacher", hu: "tanár" },
+      { cat: "jobs", en: "Travel agent", hu: "utazási irodai ügyintéző" },
+      { cat: "jobs", en: "Taxi driver", hu: "taxisofőr" },
+      { cat: "jobs", en: "Vet", hu: "állatorvos" },
+      { cat: "jobs", en: "Volunteer", hu: "önkéntes" },
+      { cat: "jobs", en: "Waiter / Waitress", hu: "pincér / pincérnő" },
+      { cat: "jobs", en: "Writer", hu: "író" },
+      { cat: "jobs", en: "Yoga instructor", hu: "jógaoktató" },
+      { cat: "jobs", en: "Zookeeper", hu: "állatkerti gondozó" }
+    ];
+
+    let mode = "en-hu";
+    let category = "all";
+    let deck = [...vocab];
+    let index = 0;
+    let knownSet = new Set(JSON.parse(localStorage.getItem("unit4Known") || "[]"));
+
+    function getFilteredVocab() {
+      if (category === "all") return [...vocab];
+      return vocab.filter(item => item.cat === category);
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById("modeEnHu").classList.toggle("active", mode === "en-hu");
+      document.getElementById("modeHuEn").classList.toggle("active", mode === "hu-en");
+      document.getElementById("card").classList.remove("flipped");
+      renderCard();
+    }
+
+    function setCategory(newCat) {
+      category = newCat;
+      document.getElementById("catAll").classList.toggle("active", category === "all");
+      document.getElementById("catWork").classList.toggle("active", category === "work");
+      document.getElementById("catJobs").classList.toggle("active", category === "jobs");
+      deck = getFilteredVocab();
+      index = 0;
+      document.getElementById("card").classList.remove("flipped");
+      renderCard();
+    }
+
+    function renderCard() {
+      const cardEl = document.getElementById("card");
+      const current = deck[index];
+      const isKnown = knownSet.has(current.en);
+
+      cardEl.classList.toggle("is-known", isKnown);
+
+      if (mode === "en-hu") {
+        document.getElementById("frontBadge").textContent = "Angol";
+        document.getElementById("backBadge").textContent = "Magyar";
+        document.getElementById("frontWord").textContent = current.en;
+        document.getElementById("backWord").textContent = current.hu;
+        document.getElementById("frontSpeak").style.display = "inline-flex";
+        document.getElementById("backSpeak").style.display = "none";
+      } else {
+        document.getElementById("frontBadge").textContent = "Magyar";
+        document.getElementById("backBadge").textContent = "Angol";
+        document.getElementById("frontWord").textContent = current.hu;
+        document.getElementById("backWord").textContent = current.en;
+        document.getElementById("frontSpeak").style.display = "none";
+        document.getElementById("backSpeak").style.display = "inline-flex";
+      }
+
+      document.getElementById("progressText").textContent = `Kártya: ${index + 1} / ${deck.length}`;
+      document.getElementById("knownText").textContent = `Megtanult: ${knownSet.size} / ${vocab.length}`;
+    }
+
+    function speakEnglish(event) {
+      event.stopPropagation(); // Ne fordítsa meg a kártyát kattintáskor
+      if (!("speechSynthesis" in window)) {
+        alert("Ez a böngésző nem támogatja a felolvasást.");
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const rawText = deck[index].en;
+      // Szebb kiejtéshez a "/" jelet rövid szünetre cseréljük
+      const cleanText = rawText.replace(/\s*\/\s*/g, ", ");
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = "en-GB";
+      utterance.rate = 0.92;
+
+      const btn = event.currentTarget;
+      btn.classList.add("speaking");
+      utterance.onend = () => btn.classList.remove("speaking");
+      utterance.onerror = () => btn.classList.remove("speaking");
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function flipCard() {
+      document.getElementById("card").classList.toggle("flipped");
+    }
+
+    function nextCard() {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      document.getElementById("card").classList.remove("flipped");
+      index = (index + 1) % deck.length;
+      renderCard();
+    }
+
+    function prevCard() {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      document.getElementById("card").classList.remove("flipped");
+      index = (index - 1 + deck.length) % deck.length;
+      renderCard();
+    }
+
+    function shuffleDeck() {
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      document.getElementById("card").classList.remove("flipped");
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      index = 0;
+      renderCard();
+    }
+
+    function markKnown() {
+      const current = deck[index];
+      knownSet.add(current.en);
+      localStorage.setItem("unit4Known", JSON.stringify([...knownSet]));
+      renderCard();
+      nextCard();
+    }
+
+    function resetProgress() {
+      knownSet.clear();
+      localStorage.removeItem("unit4Known");
+      renderCard();
+    }
+
+    renderCard();
+  </script>
+</body>
+</html>
